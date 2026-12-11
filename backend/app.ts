@@ -2,6 +2,8 @@ import express from "express";
 import cors from "cors";
 
 import authRoutes from "./routes/auth.routes";
+import userRoutes from "./routes/user.routes";
+
 
 
 const app=express();
@@ -17,5 +19,6 @@ app.get("/api/health", (req, res) => {
 });
 
 app.use("/api/auth", authRoutes);
+app.use("/api/auth", userRoutes);
 
 export default app;
