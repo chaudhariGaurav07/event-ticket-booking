@@ -1,6 +1,9 @@
 import express from "express";
 import cors from "cors";
 
+import authRoutes from "./routes/auth.routes";
+
+
 const app=express();
 
 app.use(cors());
@@ -12,5 +15,7 @@ app.get("/api/health", (req, res) => {
     message: "API is running"
   });
 });
+
+app.use("/api/auth", authRoutes);
 
 export default app;
