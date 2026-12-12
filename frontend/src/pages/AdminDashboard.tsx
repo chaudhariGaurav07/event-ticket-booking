@@ -1,0 +1,223 @@
+import { useEffect, useState } from "react";
+import type { SubmitEvent } from "react";
+import api from "../services/api";
+import type { Event } from "../types";
+import { Trash2, Plus } from "lucide-react";
+
+const INITIAL_FORM = {
+  title: "",
+  eventCode: "",
+  description: "",
+  date: "",
+  venue: "",
+  totalSeats: 100,
+  ticketPrice: 500,
+};
+
+function AdminDashboard() {
+  const [events, setEvents] = useState<Event[]>([]);
+  const [error, setError] = useState("");
+  const [message, setMessage] = useState("");
+  const [form, setForm] = useState(INITIAL_FORM);
+
+  async function loadEvents() {
+    try {
+      const response = await api.get("/events");
+      setEvents(response.data.events);
+    } catch {
+      setError("Unable to load events.");
+    }
+  }
+
+  useEffect(() => {
+    loadEvents();
+  }, []);
+
+  async function handleCreate(e: SubmitEvent<HTMLFormElement>) {
+    e.preventDefault();
+    setError("");
+    setMessage("");
+
+    try {
+      await api.post("/events", {
+        ...form,
+        date: new Date(form.date).toISOString(),
+        totalSeats: Number(form.totalSeats),
+        ticketPrice: Number(form.ticketPrice),
+      });
+
+      setMessage("Event created successfully.");
+      setForm(INITIAL_FORM);
+      await loadEvents();
+    } catch (err: unknown) {
+      const errorMsg =
+        (err as { response?: { data?: { message?: string } } })?.response?.data
+          ?.message || "Unable to create event.";
+      setError(errorMsg);
+    }
+  }
+
+  async function handleDelete(id: string) {
+    const confirmed = window.confirm(
+      "Are you sure you want to delete this event?"
+    );
+
+    if (!confirmed) return;
+
+    setError("");
+    setMessage("");
+
+    try {
+      await api.delete(`/events/${id}`);
+      setMessage("Event deleted successfully.");
+      await loadEvents();
+    } catch {
+      setError("Unable to delete event.");
+    }
+  }
+
+  return (
+    <main className="mx-auto max-w-7xl space-y-10 px-5 py-10">
+      <div>
+        <p className="font-semibold text-indigo-600">ADMIN PANEL</p>
+        <h1 className="mt-2 text-3xl font-bold">Event Management</h1>
+        <p className="mt-2 text-slate-500">
+          Create and manage events and ticket availability.
+        </p>
+      </div>
+
+      {message && (
+        <p role="status" className="rounded-lg bg-green-50 p-3 text-green-700">
+          {message}
+        </p>
+      )}
+
+      {error && (
+        <p role="alert" className="rounded-lg bg-red-50 p-3 text-red-600">
+          {error}
+        </p>
+      )}
+
+      <form
+        onSubmit={handleCreate}
+        className="grid gap-4 rounded-2xl border bg-white p-6 md:grid-cols-2"
+      >
+        <h2 className="md:col-span-2 text-xl font-bold">
+          Create a new event
+        </h2>
+
+        <input
+          type="text"
+          required
+          placeholder="Event title"
+          value={form.title}
+          onChange={(e) => setForm({ ...form, title: e.target.value })}
+          className="rounded-lg border p-3"
+        />
+
+        <input
+          type="text"
+          required
+          placeholder="Event code"
+          value={form.eventCode}
+          onChange={(e) => setForm({ ...form, eventCode: e.target.value })}
+          className="rounded-lg border p-3"
+        />
+
+        <textarea
+          required
+          placeholder="Event description"
+          value={form.description}
+          onChange={(e) => setForm({ ...form, description: e.target.value })}
+          className="rounded-lg border p-3 md:col-span-2"
+        />
+
+        <input
+          required
+          type="datetime-local"
+          value={form.date}
+          onChange={(e) => setForm({ ...form, date: e.target.value })}
+          className="rounded-lg border p-3"
+        />
+
+        <input
+          type="text"
+          required
+          placeholder="Venue"
+          value={form.venue}
+          onChange={(e) => setForm({ ...form, venue: e.target.value })}
+          className="rounded-lg border p-3"
+        />
+
+        <input
+          required
+          type="number"
+          min="1"
+          placeholder="Total seats"
+          value={form.totalSeats}
+          onChange={(e) =>
+            setForm({ ...form, totalSeats: Number(e.target.value) })
+          }
+          className="rounded-lg border p-3"
+        />
+
+        <input
+          required
+          type="number"
+          min="0"
+          placeholder="Ticket price"
+          value={form.ticketPrice}
+          onChange={(e) =>
+            setForm({ ...form, ticketPrice: Number(e.target.value) })
+          }
+          className="rounded-lg border p-3"
+        />
+
+        <button
+          type="submit"
+          className="flex items-center justify-center gap-2 rounded-lg bg-indigo-600 p-3 font-semibold text-white hover:bg-indigo-700 md:col-span-2"
+        >
+          <Plus size={18} />
+          Create Event
+        </button>
+      </form>
+
+      <section className="overflow-hidden rounded-2xl border bg-white">
+        <div className="border-b p-5">
+          <h2 className="text-xl font-bold">Existing events</h2>
+        </div>
+
+        {events.length === 0 ? (
+          <p className="p-6 text-slate-500">No events available.</p>
+        ) : (
+          <div className="divide-y">
+            {events.map((event) => (
+              <div
+                key={event._id}
+                className="flex items-center justify-between gap-4 p-5"
+              >
+                <div>
+                  <h3 className="font-semibold">{event.title}</h3>
+                  <p className="text-sm text-slate-500">
+                    {event.eventCode} · {event.availableSeats} seats remaining
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => handleDelete(event._id)}
+                  aria-label={`Delete ${event.title}`}
+                  className="rounded-lg p-2 text-red-600 hover:bg-red-50"
+                >
+                  <Trash2 size={18} />
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
+    </main>
+  );
+}
+
+export default AdminDashboard;

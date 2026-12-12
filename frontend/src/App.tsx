@@ -1,16 +1,39 @@
+import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+import { AuthProvider } from "./context/AuthContext";
+import Navbar from "./components/Navbar";
+import ProtectedRoute from "./components/ProtectedRoute";
 
+import Login from "./pages/Login";
+import Register from "./pages/Register";
+import Events from "./pages/Events";
+import AdminDashboard from "./pages/AdminDashboard";
 
 function App() {
-
   return (
-    <>
-     <div>
-        <h1 className="text-3xl font-bold text-blue-600 p-8">
-              hey Incubyte! Gaurav is one the way....
-        </h1>
-     </div>
-    </>
-  )
+    <BrowserRouter>
+      <AuthProvider>
+        <Navbar />
+
+        <Routes>
+          <Route path="/" element={<Navigate to="/events" replace />} />
+
+          <Route path="/events" element={<Events />} />
+          <Route path="/login" element={<Login />} />
+          <Route path="/register" element={<Register />} />
+
+          <Route element={<ProtectedRoute />}>
+            {/*Authenticated user routes will go here.*/}
+          </Route>
+
+          <Route element={<ProtectedRoute adminOnly />}>
+            <Route path="/admin" element={<AdminDashboard />} />
+          </Route>
+
+          <Route path="*" element={<Navigate to="/events" replace />} />
+        </Routes>
+      </AuthProvider>
+    </BrowserRouter>
+  );
 }
 
-export default App
+export default App;
