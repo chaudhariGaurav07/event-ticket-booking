@@ -73,6 +73,26 @@ describe("Ticket Booking API", () => {
     expect(response.status).toBe(401);
   });
 
+it.each([
+  -1,
+  1.5,
+  "2",
+  null,
+  undefined,
+])("should reject invalid ticket quantity: %p", async (tickets) => {
+  const response = await request(app)
+    .post(`/api/bookings/${eventId}`)
+    .set("Authorization", `Bearer ${userToken}`)
+    .send({ tickets });
+
+  expect(response.status).toBe(400);
+
+  //Invalid booking requests must not change seat availability.
+  const event = await Event.findById(eventId);
+  expect(event?.availableSeats).toBe(10);
+});
+
+
 it("should prevent concurrent bookings from exceeding available seats", async () => {
   // Arrange: Make only 5 seats available.
   await Event.findByIdAndUpdate(eventId, {
