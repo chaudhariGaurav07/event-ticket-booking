@@ -16,6 +16,7 @@ const INITIAL_FORM = {
 
 function AdminDashboard() {
   const [events, setEvents] = useState<Event[]>([]);
+  const [editingId, setEditingId] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [form, setForm] = useState(INITIAL_FORM);
@@ -57,6 +58,64 @@ function AdminDashboard() {
     }
   }
 
+  const handleEdit = (event: Event) => {
+    setEditingId(event._id);
+
+    // Convert the event date to the local datetime input format.
+    const localDate = new Date(
+      new Date(event.date).getTime() -
+        new Date(event.date).getTimezoneOffset() * 60000
+    )
+      .toISOString()
+      .slice(0, 16);
+
+    setForm({
+      title: event.title,
+      eventCode: event.eventCode,
+      description: event.description,
+      date: localDate,
+      venue: event.venue,
+      totalSeats: event.totalSeats,
+      ticketPrice: event.ticketPrice,
+    });
+
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  const handleUpdate = async (e: SubmitEvent<HTMLFormElement>) => {
+    e.preventDefault();
+
+    if (!editingId) return;
+
+    setError("");
+    setMessage("");
+
+    try {
+      await api.patch(`/events/${editingId}`, {
+        ...form,
+        date: new Date(form.date).toISOString(),
+        totalSeats: Number(form.totalSeats),
+        ticketPrice: Number(form.ticketPrice),
+      });
+
+      setMessage("Event updated successfully.");
+      setEditingId(null);
+      setForm(INITIAL_FORM);
+
+      await loadEvents();
+    } catch (err: unknown) {
+      const errorMsg =
+        (err as { response?: { data?: { message?: string } } })?.response?.data
+          ?.message || "Unable to update event.";
+      setError(errorMsg);
+    }
+  };
+
+  const cancelEdit = () => {
+    setEditingId(null);
+    setForm(INITIAL_FORM);
+  };
+
   async function handleDelete(id: string) {
     const confirmed = window.confirm(
       "Are you sure you want to delete this event?"
@@ -69,6 +128,9 @@ function AdminDashboard() {
 
     try {
       await api.delete(`/events/${id}`);
+      if (editingId === id) {
+        cancelEdit();
+      }
       setMessage("Event deleted successfully.");
       await loadEvents();
     } catch {
@@ -99,11 +161,11 @@ function AdminDashboard() {
       )}
 
       <form
-        onSubmit={handleCreate}
+        onSubmit={editingId ? handleUpdate : handleCreate}
         className="grid gap-4 rounded-2xl border bg-white p-6 md:grid-cols-2"
       >
         <h2 className="md:col-span-2 text-xl font-bold">
-          Create a new event
+          {editingId ? "Update event" : "Create a new event"}
         </h2>
 
         <input
@@ -178,8 +240,18 @@ function AdminDashboard() {
           className="flex items-center justify-center gap-2 rounded-lg bg-indigo-600 p-3 font-semibold text-white hover:bg-indigo-700 md:col-span-2"
         >
           <Plus size={18} />
-          Create Event
+          {editingId ? "Save Changes" : "Create Event"}
         </button>
+
+        {editingId && (
+          <button
+            type="button"
+            onClick={cancelEdit}
+            className="rounded-lg border p-3 md:col-span-2"
+          >
+            Cancel editing
+          </button>
+        )}
       </form>
 
       <section className="overflow-hidden rounded-2xl border bg-white">
@@ -203,14 +275,24 @@ function AdminDashboard() {
                   </p>
                 </div>
 
-                <button
-                  type="button"
-                  onClick={() => handleDelete(event._id)}
-                  aria-label={`Delete ${event.title}`}
-                  className="rounded-lg p-2 text-red-600 hover:bg-red-50"
-                >
-                  <Trash2 size={18} />
-                </button>
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => handleEdit(event)}
+                    className="rounded-lg border px-3 py-2 text-sm font-medium hover:bg-slate-50"
+                  >
+                    Edit
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => handleDelete(event._id)}
+                    aria-label={`Delete ${event.title}`}
+                    className="rounded-lg p-2 text-red-600 hover:bg-red-50"
+                  >
+                    <Trash2 size={18} />
+                  </button>
+                </div>
               </div>
             ))}
           </div>

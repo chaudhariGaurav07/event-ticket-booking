@@ -7,6 +7,8 @@ import Login from "./pages/Login";
 import Register from "./pages/Register";
 import Events from "./pages/Events";
 import AdminDashboard from "./pages/AdminDashboard";
+import EventDetails from "./pages/EventDetails";
+import MyBookings from "./pages/MyBookings";
 
 function App() {
   return (
@@ -22,7 +24,8 @@ function App() {
           <Route path="/register" element={<Register />} />
 
           <Route element={<ProtectedRoute />}>
-            {/*Authenticated user routes will go here.*/}
+            <Route path="/events/:id" element={<EventDetails />} />
+            <Route path="/my-bookings" element={<MyBookings />} />
           </Route>
 
           <Route element={<ProtectedRoute adminOnly />}>
