@@ -1,6 +1,7 @@
 
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import MyBookings from "./MyBookings";
 import api from "../services/api";
@@ -8,7 +9,7 @@ import api from "../services/api";
 vi.mock("../services/api", () => ({
   default: {
     get: vi.fn(),
-    patch: vi.fn(),
+    post: vi.fn(),
   },
 }));
 
@@ -80,5 +81,29 @@ describe("MyBookings", () => {
     expect(
       await screen.findByRole("alert")
     ).toHaveTextContent("Unable to load your bookings.");
+  });
+
+  it("should cancel a confirmed upcoming booking via POST /bookings/:id/cancel", async () => {
+    const user = userEvent.setup();
+    vi.spyOn(window, "confirm").mockReturnValue(true);
+    vi.mocked(api.get).mockResolvedValue({
+      data: { bookings: [mockBooking] },
+    });
+    vi.mocked(api.post).mockResolvedValue({
+      data: { booking: { ...mockBooking, status: "cancelled" } },
+    });
+
+    render(
+      <MemoryRouter>
+        <MyBookings />
+      </MemoryRouter>
+    );
+
+    const cancelButton = await screen.findByRole("button", {
+      name: "Cancel booking",
+    });
+    await user.click(cancelButton);
+
+    expect(api.post).toHaveBeenCalledWith("/bookings/booking123/cancel");
   });
 });

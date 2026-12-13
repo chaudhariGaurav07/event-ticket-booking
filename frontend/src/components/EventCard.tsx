@@ -14,9 +14,16 @@ const EventCard = ({ event, onBook }: EventCardProps) => {
   return (
     <article className="flex flex-col rounded-2xl border bg-white p-5 shadow-sm transition hover:-translate-y-1 hover:shadow-md">
       <div className="mb-4 flex items-start justify-between gap-3">
-        <span className="rounded-full bg-indigo-50 px-3 py-1 text-xs font-semibold text-indigo-700">
-          {event.eventCode}
-        </span>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="rounded-full bg-indigo-50 px-3 py-1 text-xs font-semibold text-indigo-700">
+            {event.eventCode}
+          </span>
+          {event.category && (
+            <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-medium capitalize text-slate-700">
+              {event.category}
+            </span>
+          )}
+        </div>
 
         <span className="text-lg font-bold">
           ₹{event.ticketPrice}

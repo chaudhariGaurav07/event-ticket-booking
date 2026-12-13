@@ -4,10 +4,20 @@ import api from "../services/api";
 import type { Event } from "../types";
 import { Trash2, Plus } from "lucide-react";
 
+const CATEGORIES = [
+  "concert",
+  "conference",
+  "sports",
+  "theatre",
+  "workshop",
+  "general",
+];
+
 const INITIAL_FORM = {
   title: "",
   eventCode: "",
   description: "",
+  category: "conference",
   date: "",
   venue: "",
   totalSeats: 100,
@@ -17,13 +27,16 @@ const INITIAL_FORM = {
 function AdminDashboard() {
   const [events, setEvents] = useState<Event[]>([]);
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [seatsToAdd, setSeatsToAdd] = useState<Record<string, number>>({});
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [form, setForm] = useState(INITIAL_FORM);
 
   async function loadEvents() {
     try {
-      const response = await api.get("/events");
+      const response = await api.get("/events", {
+        params: { includePast: "true" },
+      });
       setEvents(response.data.events);
     } catch {
       setError("Unable to load events.");
@@ -73,6 +86,7 @@ function AdminDashboard() {
       title: event.title,
       eventCode: event.eventCode,
       description: event.description,
+      category: event.category || "general",
       date: localDate,
       venue: event.venue,
       totalSeats: event.totalSeats,
@@ -91,7 +105,7 @@ function AdminDashboard() {
     setMessage("");
 
     try {
-      await api.patch(`/events/${editingId}`, {
+      await api.put(`/events/${editingId}`, {
         ...form,
         date: new Date(form.date).toISOString(),
         totalSeats: Number(form.totalSeats),
@@ -135,6 +149,29 @@ function AdminDashboard() {
       await loadEvents();
     } catch {
       setError("Unable to delete event.");
+    }
+  }
+
+  async function handleAddSeats(id: string) {
+    const seats = Number(seatsToAdd[id]);
+    if (!Number.isInteger(seats) || seats < 1) {
+      setError("Please enter a valid whole number of seats (at least 1).");
+      return;
+    }
+
+    setError("");
+    setMessage("");
+
+    try {
+      await api.post(`/events/${id}/add-seats`, { seats });
+      setMessage(`Added ${seats} seats successfully.`);
+      setSeatsToAdd((prev) => ({ ...prev, [id]: 0 }));
+      await loadEvents();
+    } catch (err: unknown) {
+      const errorMsg =
+        (err as { response?: { data?: { message?: string } } })?.response?.data
+          ?.message || "Unable to add seats.";
+      setError(errorMsg);
     }
   }
 
@@ -185,6 +222,19 @@ function AdminDashboard() {
           onChange={(e) => setForm({ ...form, eventCode: e.target.value })}
           className="rounded-lg border p-3"
         />
+
+        <select
+          aria-label="Event category"
+          value={form.category}
+          onChange={(e) => setForm({ ...form, category: e.target.value })}
+          className="rounded-lg border p-3 capitalize"
+        >
+          {CATEGORIES.map((category) => (
+            <option key={category} value={category} className="capitalize">
+              {category}
+            </option>
+          ))}
+        </select>
 
         <textarea
           required
@@ -266,16 +316,42 @@ function AdminDashboard() {
             {events.map((event) => (
               <div
                 key={event._id}
-                className="flex items-center justify-between gap-4 p-5"
+                className="flex flex-wrap items-center justify-between gap-4 p-5"
               >
                 <div>
                   <h3 className="font-semibold">{event.title}</h3>
                   <p className="text-sm text-slate-500">
-                    {event.eventCode} · {event.availableSeats} seats remaining
+                    {event.eventCode} ·{" "}
+                    <span className="capitalize">{event.category || "general"}</span> ·{" "}
+                    {event.availableSeats}/{event.totalSeats} seats available
                   </p>
                 </div>
 
-                <div className="flex gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <div className="flex items-center gap-1">
+                    <input
+                      type="number"
+                      min="1"
+                      placeholder="+Seats"
+                      aria-label={`Add seats for ${event.title}`}
+                      value={seatsToAdd[event._id] || ""}
+                      onChange={(e) =>
+                        setSeatsToAdd((prev) => ({
+                          ...prev,
+                          [event._id]: Number(e.target.value),
+                        }))
+                      }
+                      className="w-24 rounded-lg border px-2.5 py-2 text-sm"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => handleAddSeats(event._id)}
+                      className="rounded-lg border border-indigo-200 px-3 py-2 text-sm font-medium text-indigo-700 hover:bg-indigo-50"
+                    >
+                      Add seats
+                    </button>
+                  </div>
+
                   <button
                     type="button"
                     onClick={() => handleEdit(event)}

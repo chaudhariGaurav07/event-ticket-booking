@@ -94,13 +94,13 @@ it.each([
 
 
 it("should prevent concurrent bookings from exceeding available seats", async () => {
-  // Arrange: Make only 5 seats available.
+  //Make only 5 seats available.
   await Event.findByIdAndUpdate(eventId, {
     totalSeats: 5,
     availableSeats: 5,
   });
 
-  // Act: Two users try to book 4 tickets simultaneously.
+  // Two users try to book 4 tickets simultaneously.
   const [responseA, responseB] = await Promise.all([
     request(app)
       .post(`/api/bookings/${eventId}`)
@@ -277,5 +277,42 @@ it("should prevent concurrent bookings from exceeding available seats", async ()
       .set("Authorization", `Bearer ${userToken}`);
 
     expect(response.status).toBe(400);
+  });
+
+  it("should support POST /api/events/:id/book, GET /api/bookings/me, and POST /api/bookings/:id/cancel", async () => {
+    await Event.findByIdAndUpdate(eventId, {
+      totalSeats: 25,
+      availableSeats: 25,
+    });
+
+    const bookRes = await request(app)
+      .post(`/api/events/${eventId}/book`)
+      .set("Authorization", `Bearer ${userToken}`)
+      .send({ tickets: 15 });
+
+    expect(bookRes.status).toBe(201);
+    expect(bookRes.body.booking.tickets).toBe(15);
+    expect(bookRes.body.booking.totalPrice).toBe(7500);
+
+    const updatedEvent = await Event.findById(eventId);
+    expect(updatedEvent?.availableSeats).toBe(10);
+
+    const myBookingsRes = await request(app)
+      .get("/api/bookings/me")
+      .set("Authorization", `Bearer ${userToken}`);
+
+    expect(myBookingsRes.status).toBe(200);
+    expect(myBookingsRes.body.bookings).toHaveLength(1);
+
+    const bookingId = bookRes.body.booking._id;
+    const cancelRes = await request(app)
+      .post(`/api/bookings/${bookingId}/cancel`)
+      .set("Authorization", `Bearer ${userToken}`);
+
+    expect(cancelRes.status).toBe(200);
+    expect(cancelRes.body.booking.status).toBe("cancelled");
+
+    const restoredEvent = await Event.findById(eventId);
+    expect(restoredEvent?.availableSeats).toBe(25);
   });
 });

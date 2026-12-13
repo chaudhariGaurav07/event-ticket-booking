@@ -10,6 +10,7 @@ const mockEvent: Event = {
   title: "Tech Conference",
   eventCode: "TECH2027",
   description: "A technology conference",
+  category: "conference",
   date: "2027-12-20T10:00:00.000Z",
   venue: "Pune",
   totalSeats: 100,
@@ -25,6 +26,7 @@ describe("EventCard", () => {
 
     expect(getByText("Tech Conference")).toBeInTheDocument();
     expect(getByText("TECH2027")).toBeInTheDocument();
+    expect(getByText("conference")).toBeInTheDocument();
     expect(getByText("₹500")).toBeInTheDocument();
     expect(getByText("50 seats available")).toBeInTheDocument();
   });
@@ -52,5 +54,16 @@ describe("EventCard", () => {
     );
 
     expect(getByRole("button", { name: "Sold out" })).toBeDisabled();
+  });
+
+  it("disables booking when event has already started", () => {
+    const { getByRole } = render(
+      <EventCard
+        event={{ ...mockEvent, date: "2020-01-01T10:00:00.000Z" }}
+        onBook={vi.fn()}
+      />
+    );
+
+    expect(getByRole("button", { name: "Event ended" })).toBeDisabled();
   });
 });

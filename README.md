@@ -57,10 +57,10 @@ event-ticket-booking/
 - Role-based authorization for administrators.
 
 ### Event Management
-- Public event listing and event details.
-- Search events by title, description, venue, or event code.
-- Admin-only event creation, updating, and deletion.
-- Unique event codes.
+- Public listing of upcoming events and event details.
+- Search and filter events by name, venue, category, date range, and price range.
+- Admin-only event creation, updating, seat replenishment (`add-seats`), and deletion.
+- Unique event codes and event categories (`concert`, `conference`, `sports`, `theatre`, `workshop`, `general`).
 - Seat availability tracking.
 
 ### Ticket Booking
@@ -89,7 +89,7 @@ event-ticket-booking/
 ### 1. Clone the repository
 
 ```bash
-git clone <YOUR_REPOSITORY_URL>
+git clone https://github.com/chaudhariGaurav07/event-ticket-booking.git
 cd event-ticket-booking
 ```
 
@@ -109,8 +109,6 @@ PORT=5000
 NODE_ENV=development
 MONGODB_URI=your_mongodb_connection_string
 JWT_SECRET=your_secure_jwt_secret
-JWT_EXPIRES_IN=1d
-CLIENT_URL=http://localhost:5173
 MONGODB_TEST_URI=your_test_database_connection_string
 ```
 
@@ -174,20 +172,24 @@ All endpoints use the `/api` prefix.
 | Method | Endpoint | Access |
 |---|---|---|
 | GET | `/events` | Public |
+| GET | `/events/search` | Public |
 | GET | `/events/:id` | Public |
 | POST | `/events` | Admin |
-| PATCH | `/events/:id` | Admin |
+| PUT / PATCH | `/events/:id` | Admin |
+| POST | `/events/:id/add-seats` | Admin |
 | DELETE | `/events/:id` | Admin |
 
-The event listing endpoint supports a `search` query parameter.
+`GET /events/search` supports `name`, `search`, `venue`, `category`, `startDate`, `endDate`, `minPrice`, and `maxPrice` query parameters.
 
 ### Bookings
 
 | Method | Endpoint | Access |
 |---|---|---|
+| POST | `/events/:id/book` | Authenticated |
 | POST | `/bookings/:eventId` | Authenticated |
+| GET | `/bookings/me` | Authenticated |
 | GET | `/bookings/my` | Authenticated |
-| PATCH | `/bookings/:id/cancel` | Authenticated |
+| POST / PATCH | `/bookings/:id/cancel` | Authenticated |
 
 Protected endpoints require a bearer token:
 
@@ -235,13 +237,44 @@ npm run build
 - MongoDB transactions keep booking and seat updates consistent.
 - Atomic conditional updates ensure seats are reserved only when sufficient availability remains.
 
-## AI Usage
+## Test Report
 
-AI tools were used as development assistance during the project.
+### Backend Test Suite (`jest --runInBand`)
 
-The `prompts/` directory contains relevant AI prompts and development conversation records. The developer remains responsible for reviewing, understanding, testing, and validating the implementation.
+- **Test Suites:** 4 passed, 4 total (`auth.test.ts`, `middleware.test.ts`, `events.test.ts`, `bookings.test.ts`)
+- **Tests:** 39 passed, 39 total
+- **Coverage Areas:**
+  - User registration, validation, duplicate email rejection, login credentials, and JWT issuance.
+  - JWT authentication and admin authorization middleware (`401`/`403` guards).
+  - Event creation, unique `eventCode` enforcement, upcoming event listing, multi-criteria `/events/search` (name, venue, category, date range, price range), `PUT`/`PATCH` updates, `add-seats`, and deletion.
+  - Transactional ticket booking (`POST /api/events/:id/book` & `POST /api/bookings/:eventId`), concurrent overbooking prevention, past-event rejection, invalid ticket quantity validation, `GET /api/bookings/me`, and owner-only cancellation (`POST`/`PATCH`) with seat restoration.
+
+### Frontend Test Suite (`vitest run`)
+
+- **Test Files:** 2 passed, 2 total (`EventCard.test.tsx`, `MyBookings.test.tsx`)
+- **Tests:** 8 passed, 8 total
+- **Coverage Areas:**
+  - `EventCard`: renders event details, category badge, price, seats, triggers booking action, and disables booking for sold-out or past events.
+  - `MyBookings`: displays user bookings, handles empty and error states, and cancels confirmed upcoming bookings via `POST /api/bookings/:id/cancel`.
+
+## My AI Usage
+
+### AI Tools Used
+- **ChatGPT**: Brainstorming initial TDD test scenarios, reviewing React component flows, and structuring booking/cancellation logic.
+- **Claude**: Assisting with authentication, authorization middleware, and Express/Mongoose event management API implementation.
+- **Gemini**: Auditing the codebase against the assessment requirements, implementing remaining endpoints and frontend filters/admin seat management via Red-Green TDD, and verifying test suites and builds.
+
+### How AI Was Used
+- **Test-Driven Development**: Used AI assistants to outline edge cases (concurrent ticket booking, duplicate event codes, invalid ticket quantities, past-event guards, and multi-criteria search filters) and write failing tests prior to implementation.
+- **Backend Architecture**: Generated initial boilerplate for Express controllers, Zod validators, and Mongoose models, then reviewed and refined transactional MongoDB booking/cancellation queries.
+- **Frontend Implementation**: Used AI to build and iterate on React + Tailwind CSS pages (`Events`, `EventDetails`, `MyBookings`, `AdminDashboard`) and Vitest + React Testing Library specs.
+- **Debugging & Verification**: Diagnosed TypeScript/ESM Jest configuration issues, installed missing frontend `axios` dependency, and verified both backend and frontend production builds.
+
+### Reflection
+AI significantly accelerated boilerplate creation, test-case brainstorming, and cross-checking edge cases across the stack. At the same time, every AI-generated suggestion required careful verification against the assessment specification and real test runs—for example, catching missing API routes (`/api/events/search`, `/api/events/:id/add-seats`, `PUT /api/events/:id`, `/api/events/:id/book`, `/api/bookings/me`), missing frontend `axios` dependency, and database transaction behavior under concurrent requests.
+
+All raw AI conversation exports are stored in the `prompts/` directory.
 
 ## Screenshots
 
 Application screenshots are maintained in the `screenshots/` directory.
-

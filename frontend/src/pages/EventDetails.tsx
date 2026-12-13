@@ -46,7 +46,7 @@ const EventDetails = () => {
     setMessage("");
 
     try {
-      const response = await api.post(`/bookings/${event._id}`, {
+      const response = await api.post(`/events/${event._id}/book`, {
         tickets,
       });
 
@@ -79,15 +79,22 @@ const EventDetails = () => {
 
   const isPast = new Date(event.date) <= new Date();
   const isSoldOut = event.availableSeats === 0;
-  const maximumTickets = Math.min(10, event.availableSeats);
+  const maximumTickets = event.availableSeats;
 
   return (
     <main className="mx-auto max-w-5xl px-5 py-10">
       <div className="grid gap-8 md:grid-cols-3">
         <section className="space-y-6 rounded-2xl border bg-white p-7 md:col-span-2">
-          <span className="inline-block rounded-full bg-indigo-50 px-3 py-1 text-sm font-semibold text-indigo-700">
-            {event.eventCode}
-          </span>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-block rounded-full bg-indigo-50 px-3 py-1 text-sm font-semibold text-indigo-700">
+              {event.eventCode}
+            </span>
+            {event.category && (
+              <span className="inline-block rounded-full bg-slate-100 px-3 py-1 text-sm font-medium capitalize text-slate-700">
+                {event.category}
+              </span>
+            )}
+          </div>
 
           <h1 className="text-3xl font-bold">{event.title}</h1>
 
@@ -145,7 +152,7 @@ const EventDetails = () => {
             />
 
             <p className="mt-2 text-xs text-slate-500">
-              Maximum 10 tickets per booking.
+              Up to {event.availableSeats} tickets available.
             </p>
           </div>
 

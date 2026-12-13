@@ -1,0 +1,4 @@
+# AI Chat History
+
+- ChatGPT: https://chatgpt.com/share/6b1e862f-51fc-83e8-ba53-bbf48b0192b4
+- Claude: https://claude.ai/share/5c41601b-1459-43b9-bb11-9e4890839d2c

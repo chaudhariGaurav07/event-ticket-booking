@@ -6,22 +6,51 @@ import type { Event } from "../types";
 import EventCard from "../components/EventCard";
 import { useAuth } from "../context/AuthContext";
 
+const CATEGORIES = [
+  "concert",
+  "conference",
+  "sports",
+  "theatre",
+  "workshop",
+  "general",
+];
+
+const INITIAL_FILTERS = {
+  search: "",
+  category: "",
+  venue: "",
+  startDate: "",
+  endDate: "",
+  minPrice: "",
+  maxPrice: "",
+};
+
 const Events = () => {
   const [events, setEvents] = useState<Event[]>([]);
-  const [search, setSearch] = useState("");
+  const [filters, setFilters] = useState(INITIAL_FILTERS);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
   const { user } = useAuth();
   const navigate = useNavigate();
 
-  const fetchEvents = async (query = "") => {
+  const fetchEvents = async (activeFilters = INITIAL_FILTERS) => {
     setLoading(true);
     setError("");
 
     try {
-      const response = await api.get("/events", {
-        params: query ? { search: query } : {},
+      const params: Record<string, string> = {};
+      if (activeFilters.search.trim()) params.name = activeFilters.search.trim();
+      if (activeFilters.category) params.category = activeFilters.category;
+      if (activeFilters.venue.trim()) params.venue = activeFilters.venue.trim();
+      if (activeFilters.startDate) params.startDate = activeFilters.startDate;
+      if (activeFilters.endDate) params.endDate = activeFilters.endDate;
+      if (activeFilters.minPrice !== "") params.minPrice = activeFilters.minPrice;
+      if (activeFilters.maxPrice !== "") params.maxPrice = activeFilters.maxPrice;
+
+      const hasFilters = Object.keys(params).length > 0;
+      const response = await api.get(hasFilters ? "/events/search" : "/events", {
+        params: hasFilters ? params : {},
       });
 
       setEvents(response.data.events);
@@ -38,7 +67,12 @@ const Events = () => {
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
-    fetchEvents(search);
+    fetchEvents(filters);
+  };
+
+  const handleReset = () => {
+    setFilters(INITIAL_FILTERS);
+    fetchEvents(INITIAL_FILTERS);
   };
 
   return (
@@ -58,19 +92,101 @@ const Events = () => {
 
         <form
           onSubmit={handleSearch}
-          className="mt-7 flex max-w-xl gap-2 rounded-xl bg-white p-2"
+          className="mt-7 space-y-3 rounded-2xl bg-white p-3 text-slate-800"
         >
-          <input
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search events, venues or event codes..."
-            className="min-w-0 flex-1 px-3 text-slate-800 outline-none"
-          />
+          <div className="flex flex-wrap gap-2">
+            <input
+              value={filters.search}
+              onChange={(e) =>
+                setFilters({ ...filters, search: e.target.value })
+              }
+              placeholder="Search by event name or code..."
+              className="min-w-[200px] flex-1 rounded-lg border px-3 py-2.5 outline-none focus:border-indigo-500"
+            />
 
-          <button className="flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-3 text-white">
-            <Search size={18} />
-            Search
-          </button>
+            <select
+              aria-label="Filter by category"
+              value={filters.category}
+              onChange={(e) =>
+                setFilters({ ...filters, category: e.target.value })
+              }
+              className="rounded-lg border px-3 py-2.5 capitalize outline-none focus:border-indigo-500"
+            >
+              <option value="">All categories</option>
+              {CATEGORIES.map((category) => (
+                <option key={category} value={category} className="capitalize">
+                  {category}
+                </option>
+              ))}
+            </select>
+
+            <input
+              value={filters.venue}
+              onChange={(e) =>
+                setFilters({ ...filters, venue: e.target.value })
+              }
+              placeholder="Venue"
+              className="w-40 rounded-lg border px-3 py-2.5 outline-none focus:border-indigo-500"
+            />
+
+            <button
+              type="submit"
+              className="flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2.5 font-medium text-white hover:bg-indigo-700"
+            >
+              <Search size={18} />
+              Search
+            </button>
+          </div>
+
+          <div className="grid gap-2 sm:grid-cols-5">
+            <input
+              type="date"
+              aria-label="Start date"
+              value={filters.startDate}
+              onChange={(e) =>
+                setFilters({ ...filters, startDate: e.target.value })
+              }
+              className="rounded-lg border px-3 py-2 text-sm outline-none focus:border-indigo-500"
+            />
+            <input
+              type="date"
+              aria-label="End date"
+              value={filters.endDate}
+              onChange={(e) =>
+                setFilters({ ...filters, endDate: e.target.value })
+              }
+              className="rounded-lg border px-3 py-2 text-sm outline-none focus:border-indigo-500"
+            />
+            <input
+              type="number"
+              min="0"
+              aria-label="Minimum price"
+              placeholder="Min price (₹)"
+              value={filters.minPrice}
+              onChange={(e) =>
+                setFilters({ ...filters, minPrice: e.target.value })
+              }
+              className="rounded-lg border px-3 py-2 text-sm outline-none focus:border-indigo-500"
+            />
+            <input
+              type="number"
+              min="0"
+              aria-label="Maximum price"
+              placeholder="Max price (₹)"
+              value={filters.maxPrice}
+              onChange={(e) =>
+                setFilters({ ...filters, maxPrice: e.target.value })
+              }
+              className="rounded-lg border px-3 py-2 text-sm outline-none focus:border-indigo-500"
+            />
+            <button
+              type="button"
+              onClick={handleReset}
+              className="rounded-lg border px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50"
+            >
+              Clear filters
+            </button>
+          </div>
         </form>
       </section>
 

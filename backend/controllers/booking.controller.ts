@@ -8,7 +8,7 @@ import {
 } from "../services/booking.service";
 
 export const createBookingController = async (req: Request, res: Response) => {
-  const { eventId } = req.params;
+  const eventId = req.params.eventId || req.params.id;
 
   if (typeof eventId !== "string" || !mongoose.isValidObjectId(eventId)) {
     return res.status(400).json({ message: "Invalid event ID" });

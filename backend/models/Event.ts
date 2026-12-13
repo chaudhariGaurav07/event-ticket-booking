@@ -5,6 +5,7 @@ export interface IEvent extends Document {
   title: string;
   eventCode: string;
   description: string;
+  category: string;
   date: Date;
   venue: string;
   totalSeats: number;
@@ -30,6 +31,13 @@ const eventSchema = new Schema<IEvent>(
       type: String,
       required: true,
       trim: true,
+    },
+    category: {
+      type: String,
+      required: true,
+      trim: true,
+      lowercase: true,
+      default: "general",
     },
     date: {
       type: Date,

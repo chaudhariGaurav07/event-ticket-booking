@@ -2,6 +2,7 @@ import request from "supertest";
 import mongoose from "mongoose";
 import app from "../app.js";
 import User from "../models/User.js";
+import { beforeEach, describe, expect, it } from "@jest/globals";
 
 describe("Authentication API", () => {
   beforeEach(async () => {

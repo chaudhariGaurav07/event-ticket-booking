@@ -10,6 +10,7 @@ export interface Event{
   title: string;
   eventCode: string;
   description: string;
+  category?: string;
   date: string;
   venue:string;
   totalSeats: number;

@@ -6,7 +6,7 @@ const Navbar = () => {
   const { user, logout } = useAuth();
 
   return (
-    <nav className="border-b border-slate-200 bg-white">
+    <nav className="border-b border-slate-200 bg-white sticky top-0 z-50 shadow-sm">
       <div className="mx-auto flex max-w-7xl items-center justify-between px-5 py-4">
         <Link
           to="/events"

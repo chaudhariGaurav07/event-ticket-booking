@@ -3,6 +3,7 @@ import request from "supertest";
 import jwt from "jsonwebtoken";
 import app from "../app.js";
 import User from "../models/User.js";
+import { afterEach, beforeEach, describe, expect, it } from "@jest/globals";
 
 describe("JWT Authentication Middleware", () => {
   let userId: string;
@@ -54,6 +55,26 @@ describe("JWT Authentication Middleware", () => {
 
 describe("Admin Authorization Middleware", () => {
   it("should reject a normal user", async () => {
-    expect(true).toBe(true);
+    const userToken = jwt.sign(
+      { userId: "507f1f77bcf86cd799439011", role: "user" },
+      process.env.JWT_SECRET as string,
+      { expiresIn: "1d" }
+    );
+
+    const response = await request(app)
+      .post("/api/events")
+      .set("Authorization", `Bearer ${userToken}`)
+      .send({
+        title: "Unauthorized Event",
+        eventCode: "UNAUTH01",
+        description: "Should not be created",
+        date: new Date(Date.now() + 86400000).toISOString(),
+        venue: "Mumbai",
+        category: "conference",
+        totalSeats: 10,
+        ticketPrice: 100,
+      });
+
+    expect(response.status).toBe(403);
   });
 });

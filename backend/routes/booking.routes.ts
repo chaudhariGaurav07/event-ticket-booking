@@ -13,8 +13,10 @@ router.use(authenticate);
 
 router.post("/:eventId",createBookingController);
 
+router.get("/me", getMyBookingsController);
 router.get("/my", getMyBookingsController);
 
+router.post("/:id/cancel", cancelBookingController);
 router.patch("/:id/cancel", cancelBookingController);
 
 export default router;

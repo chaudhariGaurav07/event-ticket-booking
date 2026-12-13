@@ -14,7 +14,7 @@ const MyBookings = () => {
 
   const loadBookings = async () => {
     try {
-      const response = await api.get("/bookings/my");
+      const response = await api.get("/bookings/me");
       setBookings(response.data.bookings);
     } catch {
       setError("Unable to load your bookings.");
@@ -39,7 +39,7 @@ const MyBookings = () => {
     setMessage("");
 
     try {
-      await api.patch(`/bookings/${bookingId}/cancel`);
+      await api.post(`/bookings/${bookingId}/cancel`);
 
       setMessage("Booking cancelled successfully.");
       await loadBookings();
