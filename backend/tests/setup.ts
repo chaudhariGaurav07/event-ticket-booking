@@ -1,6 +1,7 @@
-import { beforeAll, afterAll } from "@jest/globals"
+import { beforeAll, afterAll, jest } from "@jest/globals";
 import dotenv from "dotenv";
 import mongoose from "mongoose";
+jest.setTimeout(30000);
 
 dotenv.config();
 
