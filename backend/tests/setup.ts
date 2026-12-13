@@ -1,3 +1,4 @@
+import { beforeAll, afterAll } from "@jest/globals"
 import dotenv from "dotenv";
 import mongoose from "mongoose";
 
@@ -11,9 +12,9 @@ beforeAll(async () => {
   }
 
   await mongoose.connect(testUri);
-});
+}, 30000);
 
 afterAll(async () => {
   await mongoose.connection.dropDatabase();
   await mongoose.disconnect();
-});
+}, 30000);

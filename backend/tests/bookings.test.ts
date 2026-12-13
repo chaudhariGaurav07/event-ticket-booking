@@ -73,6 +73,54 @@ describe("Ticket Booking API", () => {
     expect(response.status).toBe(401);
   });
 
+it("should prevent concurrent bookings from exceeding available seats", async () => {
+  // Arrange: Make only 5 seats available.
+  await Event.findByIdAndUpdate(eventId, {
+    totalSeats: 5,
+    availableSeats: 5,
+  });
+
+  // Act: Two users try to book 4 tickets simultaneously.
+  const [responseA, responseB] = await Promise.all([
+    request(app)
+      .post(`/api/bookings/${eventId}`)
+      .set("Authorization", `Bearer ${userToken}`)
+      .send({ tickets: 4 }),
+
+    request(app)
+      .post(`/api/bookings/${eventId}`)
+      .set("Authorization", `Bearer ${anotherUserToken}`)
+      .send({ tickets: 4 }),
+  ]);
+
+  // Assert: Exactly one request should succeed.
+  const responses = [responseA, responseB];
+
+  const successfulBookings = responses.filter(
+    (response) => response.status === 201
+  );
+
+  const failedBookings = responses.filter(
+    (response) => response.status === 400
+  );
+
+  expect(successfulBookings).toHaveLength(1);
+  expect(failedBookings).toHaveLength(1);
+
+  // Verify that seats were not oversold.
+  const event = await Event.findById(eventId);
+
+  expect(event?.availableSeats).toBe(1);
+
+  // Verify that only one confirmed booking exists.
+  const confirmedBookings = await Booking.countDocuments({
+    event: eventId,
+    status: "confirmed",
+  });
+
+  expect(confirmedBookings).toBe(1);
+});
+
   it("should create a booking for an authenticated user", async () => {
     const response = await request(app)
       .post(`/api/bookings/${eventId}`)
